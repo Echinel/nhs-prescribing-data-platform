@@ -49,8 +49,8 @@ for name, (keys, attributes) in DIMENSIONS.items():
         F.min(F.struct(*attributes)).alias("a"),
         F.count_distinct(F.struct(*attributes)).alias("versions"),
     )
-    grouped.select(key, *keys, "a.*").write.mode("overwrite").parquet(f"{base}/dim_{name}")
-    dim = spark.read.parquet(f"{base}/dim_{name}")
+    grouped.select(key, *keys, "a.*").write.mode("overwrite").parquet(f"{base}/dim_{name}/month={month}")
+    dim = spark.read.parquet(f"{base}/dim_{name}/month={month}")
     rows = dim.count()
     report["dimensions"][name] = {
         "rows": rows,
@@ -64,7 +64,7 @@ spark.createDataFrame(
     [(year * 100 + month_number, month, year, month_number,
       f"{financial_year}/{(financial_year + 1) % 100:02d}")],
     ["date_key", "year_month", "year", "month_number", "financial_year"],
-).write.mode("overwrite").parquet(f"{base}/dim_date")
+).write.mode("overwrite").parquet(f"{base}/dim_date/month={month}")
 
 # 2. Fact: sum the measures at the agreed grain
 grain = ["date_key", "practice_key", "organisation_key", "geography_key",
@@ -87,7 +87,7 @@ report["fact_rows"] = fact.count()
 report["rows_combined"] = int(before["source_rows"]) - report["fact_rows"]
 report["totals_match"] = all(abs(before[k] - after[k]) < 0.01 for k in before)
 report["orphan_rows"] = {
-    name: fact.join(spark.read.parquet(f"{base}/dim_{name}"), f"{name}_key", "left_anti").count()
+    name: fact.join(spark.read.parquet(f"{base}/dim_{name}/month={month}"), f"{name}_key", "left_anti").count()
     for name in DIMENSIONS
 }
 report["seconds"] = round(time.time() - started, 1)

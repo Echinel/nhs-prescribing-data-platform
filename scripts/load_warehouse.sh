@@ -14,4 +14,5 @@ docker compose run --rm spark /opt/spark/bin/spark-submit \
   --packages com.microsoft.sqlserver:mssql-jdbc:12.8.1.jre11 \
   /app/src/load_warehouse.py "$MONTH"
 
+"${SQLCMD[@]}" -i /sql/03_merge_dimensions.sql -v month_key="${MONTH/-/}"
 "${SQLCMD[@]}" -i /sql/02_publish_month.sql -v month_key="${MONTH/-/}"

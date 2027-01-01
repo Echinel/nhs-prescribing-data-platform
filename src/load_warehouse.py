@@ -18,7 +18,7 @@ spark = SparkSession.builder.appName(f"load_{month}").getOrCreate()
 spark.sparkContext.setLogLevel("WARN")
 
 
-def write(data, table):
+def write(data, table, truncate="false"):
     started = time.time()
     (data.write.format("jdbc")
          .option("url", url)
@@ -26,7 +26,7 @@ def write(data, table):
          .option("user", "sa")
          .option("password", os.environ["MSSQL_SA_PASSWORD"])
          .option("driver", "com.microsoft.sqlserver.jdbc.SQLServerDriver")
-         .option("truncate", "true")        # empty the table but keep its design
+         .option("truncate", truncate)      # true empties the table but keeps its design
          .option("batchsize", 200000)
          .mode("overwrite")
          .save())
@@ -34,7 +34,8 @@ def write(data, table):
 
 
 for name in ["date", "practice", "organisation", "geography", "medicine"]:
-    write(spark.read.parquet(f"{base}/dim_{name}"), f"dw.dim_{name}")
+    # Dimensions go to staging tables; SQL then merges them into the real ones
+    write(spark.read.parquet(f"{base}/dim_{name}/month={month}"), f"dw.stg_dim_{name}")
 
 fact = spark.read.parquet(f"{base}/fact_prescribing/month={month}")
 columns = ["date_key", "practice_key", "organisation_key", "geography_key", "medicine_key"]
@@ -46,5 +47,5 @@ fact = fact.select(
     *[F.col(c).cast("decimal(20,6)") for c in decimals[1:]],
     "source_rows",
 )
-write(fact.coalesce(4), "dw.fact_load")
+write(fact.coalesce(4), "dw.fact_load", truncate="true")
 spark.stop()
