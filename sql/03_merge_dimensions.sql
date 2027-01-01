@@ -69,6 +69,15 @@ DELETE FROM dw.practice_month WHERE date_key = @month;   -- makes reruns safe
 INSERT INTO dw.practice_month (date_key, practice_key, practice_code, practice_name, address_1, address_2, address_3, address_4, postcode)
 SELECT @month, practice_key, practice_code, practice_name, address_1, address_2, address_3, address_4, postcode FROM dw.stg_dim_practice;
 
+-- Keep the last known address when the latest month has none (history is left as published)
+UPDATE d SET d.address_1 = p.address_1, d.address_2 = p.address_2, d.address_3 = p.address_3,
+             d.address_4 = p.address_4, d.postcode = p.postcode
+FROM dw.dim_practice d
+CROSS APPLY (SELECT TOP 1 * FROM dw.practice_month m
+             WHERE m.practice_key = d.practice_key AND m.postcode IS NOT NULL
+             ORDER BY m.date_key DESC) p
+WHERE d.postcode IS NULL;
+
 COMMIT;
 GO
 -- Type 2 history: a new version starts whenever a practice's details change
