@@ -1,0 +1,8 @@
+# Large data files stay on your laptop
+data/
+*.csv
+*.zip
+*.parquet
+
+# Secrets never go to GitHub
+.env
