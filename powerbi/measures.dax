@@ -1,0 +1,23 @@
+-- Create each one separately in Power BI (Modeling > New measure)
+
+Total Items = SUM('rpt vw_prescribing_summary'[items])
+
+Net Ingredient Cost = SUM('rpt vw_prescribing_summary'[nic])
+
+Actual Cost = SUM('rpt vw_prescribing_summary'[actual_cost])
+
+Cost per Item = DIVIDE([Net Ingredient Cost], [Total Items])
+
+NIC Previous Month =
+VAR CurrentKey = MAX('dw dim_date'[date_key])
+VAR PreviousKey = IF(MOD(CurrentKey, 100) = 1, CurrentKey - 89, CurrentKey - 1)
+RETURN
+    CALCULATE([Net Ingredient Cost], REMOVEFILTERS('dw dim_date'), 'dw dim_date'[date_key] = PreviousKey)
+
+NIC Change % =
+IF(NOT ISBLANK([NIC Previous Month]),
+   DIVIDE([Net Ingredient Cost] - [NIC Previous Month], [NIC Previous Month]))
+
+Practice Items = SUM('rpt vw_practice_summary'[items])
+
+Practice NIC = SUM('rpt vw_practice_summary'[nic])

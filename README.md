@@ -16,9 +16,10 @@ flowchart LR
     D --> E[SQL Server<br/>partitioned columnstore]
     C --> Q[Quarantine]
     E --> L[Load audit]
+    E --> P[Power BI dashboard]
 ```
 
-**Tools:** PySpark 4.1, SQL Server 2022, Docker Compose, Bash, VS Code.
+**Tools:** PySpark 4.1, SQL Server 2022, Power BI, Docker Compose, Bash, VS Code.
 
 ## What it does
 
@@ -36,6 +37,17 @@ flowchart LR
 | 2026-10 | 18,363,266 | 114,820,071 | 1,147,068,171.51 |
 
 September processing took about 9 minutes from staging to warehouse on a laptop. Details are in [the performance baseline](docs/performance_baseline.md).
+
+## Dashboard
+
+Power BI imports summarised reporting views, not the 36.7 million fact rows.
+
+![Overview](docs/images/dashboard_overview.png)
+![Regions and organisations](docs/images/dashboard_regions.png)
+![Medicines](docs/images/dashboard_medicines.png)
+![Practices](docs/images/dashboard_practices.png)
+
+**Finding:** Net Ingredient Cost rose by £108.7 million (10.5%) from September to October 2026. Influenza products accounted for about three quarters of that rise. Two months of data cannot show whether this is a seasonal pattern.
 
 ## What I learned from the data
 
@@ -68,6 +80,7 @@ You need Docker Desktop, Git Bash, about 16 GB of RAM and enough disk space for 
    ```
 
 4. Connect to `localhost,14333` as `sa` and query the `nhs_prescribing` database.
+5. For the dashboard, run `sql/06_reporting_views.sql`, then open `powerbi/nhs_prescribing.pbix`.
 
 ## Project structure
 
@@ -76,7 +89,8 @@ You need Docker Desktop, Git Bash, about 16 GB of RAM and enough disk space for 
 | `src/` | PySpark jobs |
 | `sql/` | Warehouse, merge, publish and audit scripts |
 | `scripts/` | Download, load and run scripts |
-| `docs/` | Requirements, profiling and performance |
+| `powerbi/` | Dashboard and DAX measures |
+| `docs/` | Requirements, profiling, performance and images |
 
 ## Limitations and next steps
 
